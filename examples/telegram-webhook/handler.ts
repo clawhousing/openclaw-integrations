@@ -38,7 +38,7 @@ interface TelegramHandlerConfig {
 
 export async function handleTelegramUpdate(
   update: TelegramUpdate,
-  config: TelegramHandlerConfig
+  config: TelegramHandlerConfig,
 ) {
   const message = update.message;
   if (!message?.text) return;
@@ -47,33 +47,38 @@ export async function handleTelegramUpdate(
   const text = message.text;
   const sessionKey = `telegram-${chatId}`;
 
-  // Forward to OpenClaw
-  const client = new OpenClawClient(config.openclawUrl, config.gatewayToken);
+  // Collect the streaming response from the same client that sends the request.
   let fullResponse = "";
+  let responseBuffer = "";
+  let resolveResponse: ((value: string) => void) | undefined;
+  const responsePromise = new Promise<string>((resolve) => {
+    resolveResponse = resolve;
+  });
+  const client = new OpenClawClient(config.openclawUrl, config.gatewayToken, {
+    onEvent: (value: unknown) => {
+      if (!isRecord(value)) return;
+
+      if (value.stream === "assistant" && typeof value.delta === "string") {
+        responseBuffer += value.delta;
+      }
+
+      if (value.stream === "lifecycle" && value.event === "done") {
+        resolveResponse?.(responseBuffer);
+        resolveResponse = undefined;
+      }
+    },
+  });
 
   try {
     await client.connect();
-
-    // Collect streaming response
-    const responsePromise = new Promise<string>((resolve) => {
-      let buffer = "";
-      client = new OpenClawClient(config.openclawUrl, config.gatewayToken, {
-        onEvent: (event: any) => {
-          if (event.stream === "assistant" && event.delta) {
-            buffer += event.delta;
-          }
-          if (event.stream === "lifecycle" && event.event === "done") {
-            resolve(buffer);
-          }
-        },
-      });
-    });
-
-    await client.rpc("chat.send", {
+    const response = await client.rpc("chat.send", {
       sessionKey,
       message: text,
       idempotencyKey: randomUUID(),
     });
+    if (!response.ok) {
+      throw new Error(response.error?.message ?? "OpenClaw request failed");
+    }
 
     fullResponse = await responsePromise;
   } finally {
@@ -86,10 +91,14 @@ export async function handleTelegramUpdate(
   }
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
 async function sendTelegramMessage(
   botToken: string,
   chatId: number,
-  text: string
+  text: string,
 ) {
   await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
     method: "POST",

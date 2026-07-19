@@ -11,7 +11,7 @@ Receive messages from channels and forward them to OpenClaw.
 |---------|----------|-------------|
 | [telegram-webhook](examples/telegram-webhook/) | TypeScript | Handle Telegram Bot API updates |
 | [slack-webhook](examples/slack-webhook/) | TypeScript | Verify and handle Slack Events API |
-| [discord-gateway](examples/discord-gateway/) | TypeScript | Discord Gateway bot with message handling |
+| discord-gateway | TypeScript | Planned Discord Gateway bot with message handling |
 | [generic-webhook](examples/generic-webhook/) | TypeScript | Base webhook handler pattern for any channel |
 
 ### OpenClaw WebSocket Client
@@ -20,7 +20,7 @@ Connect to OpenClaw's Gateway WebSocket API for real-time communication.
 | Example | Language | Description |
 |---------|----------|-------------|
 | [ws-client](examples/ws-client/) | TypeScript | WebSocket RPC client with auth handshake |
-| [chat-relay](examples/chat-relay/) | TypeScript | Relay messages between a channel and OpenClaw |
+| chat-relay | TypeScript | Planned relay between a channel and OpenClaw |
 
 ### Automation
 Schedule tasks and automate workflows.
@@ -28,6 +28,7 @@ Schedule tasks and automate workflows.
 | Example | Language | Description |
 |---------|----------|-------------|
 | [cron-trigger](examples/cron-trigger/) | TypeScript | Trigger OpenClaw actions on a schedule |
+| [tweetclaw-workflow](examples/tweetclaw-workflow/) | Markdown | Search tweets, monitor replies, and draft reviewed X/Twitter posts with TweetClaw |
 
 ## OpenClaw WebSocket Protocol
 
